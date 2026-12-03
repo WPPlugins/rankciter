@@ -4,7 +4,7 @@ Tags: ai, chatgpt, seo, ai crawlers, llm
 Requires at least: 6.2
 Tested up to: 7.1
 Requires PHP: 7.4
-Stable tag: 1.0.6
+Stable tag: 1.0.7
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -84,6 +84,10 @@ No visitor data, AI visit counts or content is sent. RankCiter [Terms of Service
 5. Optional RankCiter account: whether ChatGPT and Gemini name your business, and who they name instead.
 
 == Changelog ==
+
+= 1.0.7 =
+* AI-ready score now reads pages built with Elementor directly, so FAQ accordions and question headings added in Elementor are counted.
+* Logo and menu headings in the page no longer hide the opening answer.
 
 = 1.0.6 =
 * Clarified how live AI lookups are counted.

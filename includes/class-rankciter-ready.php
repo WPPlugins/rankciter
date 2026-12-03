@@ -12,7 +12,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 final class RankCiter_Ready {
 	const META = '_rankciter_ready';
-	const VERSION = 3;
+	const VERSION = 4;
 
 	public static function init() {
 		add_action( 'save_post', array( __CLASS__, 'on_save' ), 20, 2 );
@@ -33,7 +33,9 @@ final class RankCiter_Ready {
 	private static function html_of( WP_Post $post ) {
 		$html = (string) $post->post_content;
 		$el   = get_post_meta( $post->ID, '_elementor_data', true );
-		if ( $el && strlen( wp_strip_all_tags( $html ) ) < 400 ) {
+		// Pages built with Elementor keep an old plain copy in post_content that misses later edits, so read the Elementor data instead.
+		$built = 'builder' === get_post_meta( $post->ID, '_elementor_edit_mode', true );
+		if ( $el && ( $built || strlen( wp_strip_all_tags( $html ) ) < 400 ) ) {
 			$data = is_array( $el ) ? $el : json_decode( (string) $el, true );
 			if ( is_array( $data ) ) {
 				$html = self::elementor_html( $data );
@@ -56,7 +58,10 @@ final class RankCiter_Ready {
 			}
 			$w = isset( $n['widgetType'] ) ? $n['widgetType'] : '';
 			$s = isset( $n['settings'] ) && is_array( $n['settings'] ) ? $n['settings'] : array();
-			if ( 'heading' === $w && ! empty( $s['title'] ) ) {
+			if ( 'heading' === $w && ! empty( $s['title'] ) && preg_match( '/<(nav|details|ul|ol|div|span|svg)\b/i', $s['title'] ) ) {
+				// A heading widget used for a logo or a menu, not a real heading.
+				continue;
+			} elseif ( 'heading' === $w && ! empty( $s['title'] ) ) {
 				$tag  = isset( $s['header_size'] ) && preg_match( '/^h[1-6]$/', $s['header_size'] ) ? $s['header_size'] : 'h2';
 				$out .= "<{$tag}>" . wp_strip_all_tags( $s['title'] ) . "</{$tag}>";
 			} elseif ( 'text-editor' === $w && ! empty( $s['editor'] ) ) {
@@ -64,6 +69,11 @@ final class RankCiter_Ready {
 			} elseif ( ( 'accordion' === $w || 'toggle' === $w || 'nested-accordion' === $w ) && ! empty( $s['tabs'] ) && is_array( $s['tabs'] ) ) {
 				foreach ( $s['tabs'] as $t ) {
 					$out .= '<h3>' . ( isset( $t['tab_title'] ) ? wp_strip_all_tags( $t['tab_title'] ) : '' ) . '</h3>' . ( isset( $t['tab_content'] ) ? (string) $t['tab_content'] : '' );
+				}
+			} elseif ( 'nested-accordion' === $w && ! empty( $s['items'] ) && is_array( $s['items'] ) ) {
+				// Nested accordion keeps titles here and the answers in child elements, which are read below.
+				foreach ( $s['items'] as $t ) {
+					$out .= '<h3>' . ( isset( $t['item_title'] ) ? wp_strip_all_tags( $t['item_title'] ) : '' ) . '</h3>';
 				}
 			} elseif ( 'icon-list' === $w && ! empty( $s['icon_list'] ) && is_array( $s['icon_list'] ) ) {
 				$out .= '<ul>';
@@ -108,9 +118,11 @@ final class RankCiter_Ready {
 		$html  = self::html_of( $post );
 		$words = self::words( $html );
 
-		// First real paragraph, before the first subheading.
+		// First real paragraph, before the first subheading. When the page has its own H1, start after it,
+		// so a kicker line or header above the title is not mistaken for the opening.
 		$first = '';
-		$before_h2 = preg_split( '/<h[2-6][^>]*>/i', $html, 2 );
+		$main  = preg_match( '/<\/h1>/i', $html, $h1m, PREG_OFFSET_CAPTURE ) ? substr( $html, $h1m[0][1] + 5 ) : $html;
+		$before_h2 = preg_split( '/<h[2-6][^>]*>/i', $main, 2 );
 		if ( preg_match_all( '/<p[^>]*>(.*?)<\/p>/is', $before_h2[0], $m ) ) {
 			foreach ( $m[1] as $p ) {
 				if ( self::words( $p ) >= 8 ) {

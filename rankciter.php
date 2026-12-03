@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       RankCiter: SEO & AI Visibility Checker
  * Description:       See when ChatGPT, Claude, Perplexity and other AI tools read your site, which visitors they send you, and how ready each page is to be quoted in AI answers.
- * Version:           1.0.6
+ * Version:           1.0.7
  * Requires at least: 6.2
  * Requires PHP:      7.4
  * Author:            RankCiter
@@ -16,7 +16,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'RANKCITER_VERSION', '1.0.6' );
+define( 'RANKCITER_VERSION', '1.0.7' );
 define( 'RANKCITER_FILE', __FILE__ );
 define( 'RANKCITER_DIR', plugin_dir_path( __FILE__ ) );
 define( 'RANKCITER_URL', plugin_dir_url( __FILE__ ) );
